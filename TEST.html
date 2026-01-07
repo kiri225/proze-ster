@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>生日抽奖</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#fff0f6;
+      --bg2:#ffeef7;
+      --accent1:#ff9ac2;
+      --accent2:#ff6fa3;
+      --card-bg: rgba(255,255,255,0.9);
+      --muted: #7a6b79;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:"Noto Sans SC",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      background: radial-gradient(circle at 10% 20%, #fff7fb 0%, transparent 20%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+
+    .wrap{
+      width:100%;max-width:980px;display:grid;grid-template-columns:1fr 340px;gap:20px;
+    }
+
+    /* 主卡片 */
+    .card{
+      background:var(--card-bg);
+      border-radius:18px;
+      padding:22px;
+      box-shadow: 0 10px 30px rgba(255,105,180,0.12), 0 2px 6px rgba(0,0,0,0.06);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .title {
+      display:flex;align-items:center;gap:12px;
+    }
+    .logo {
+      width:56px;height:56px;border-radius:14px;
+      background: linear-gradient(135deg,var(--accent1),var(--accent2));
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;font-weight:700;font-family:"Dancing Script",cursive;font-size:22px;
+      box-shadow: 0 6px 18px rgba(255,111,150,0.18);
+    }
+    .title h1{font-size:20px;margin:0;color:#3c2a36}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+
+    /* 展示区 */
+    .result{
+      margin-top:16px;border-radius:14px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.72));
+      text-align:center;position:relative;overflow:hidden;
+    }
+    .sparkle {
+      position:absolute;right:-20px;top:-10px;width:160px;height:160px;background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), transparent 10%),
+        radial-gradient(circle at 70% 70%, rgba(255,240,255,0.6), transparent 14%);
+      transform:rotate(20deg);opacity:0.6;
+      pointer-events:none;
+    }
+    .tierLabel{font-size:13px;color:var(--muted)}
+    .prizeName{
+      margin-top:8px;font-family:"Dancing Script",cursive;font-size:36px;color:#ff4d8a;
+      letter-spacing:1px;text-shadow:0 6px 18px rgba(255,105,180,0.12);
+    }
+    .subLabel{font-size:13px;color:var(--muted);margin-top:6px}
+
+    /* 控件 */
+    .controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:14px}
+    .btn{
+      background: linear-gradient(180deg,var(--accent1),var(--accent2));
+      border:none;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;cursor:pointer;
+      box-shadow: 0 8px 20px rgba(255,105,180,0.12);
+    }
+    .btn.secondary{
+      background:transparent;border:1px solid rgba(255,105,180,0.12);color:#ff5f95;padding:10px 14px;
+    }
+    .small{padding:8px 12px;font-size:13px;border-radius:10px}
+
+    /* 侧边 */
+    .side {display:flex;flex-direction:column;gap:12px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.6)}
+    .panel h3{margin:0 0 8px 0;font-size:15px;color:#3c2a36}
+    .muted{color:var(--muted);font-size:13px}
+
+    .history{max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-top:6px}
+    .hrow{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:10px;background:linear-gradient(90deg, rgba(255,245,250,0.7), rgba(255,255,255,0.6));font-size:13px}
+    .hrow .left{font-weight:600;color:#7b3b5b}
+    .hrow .right{color:var(--muted);font-size:12px;text-align:right}
+
+    /* 音效开关 */
+    .soundToggle{display:flex;align-items:center;gap:8px}
+    .switch{
+      width:44px;height:24px;background:#ffe9f2;border-radius:20px;position:relative;cursor:pointer;border:1px solid rgba(255,105,180,0.12)
+    }
+    .switch .dot{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;box-shadow:0 2px 6px rgba(0,0,0,0.08);transition:all .18s}
+
+    .switch.on{background:linear-gradient(90deg,#ffd1e8,#ff9ac2)}
+    .switch.on .dot{left:24px}
+
+    /* confetti hearts */
+    .confetti-root{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:9999}
+    .confetti-heart{
+      position:absolute;font-size:18px;opacity:0;transform:translateY(0) rotate(0);
+      animation:flyUp 1400ms ease-out forwards;
+      text-shadow:0 6px 18px rgba(255,105,180,0.08);
+    }
+    @keyframes flyUp {
+      0%{opacity:1; transform:translateY(0) scale(0.6) rotate(0)}
+      60%{opacity:1; transform:translateY(-260px) scale(1.05) rotate(20deg)}
+      100%{opacity:0; transform:translateY(-480px) scale(0.8) rotate(60deg)}
+    }
+
+    @media (max-width:880px){
+      .wrap{grid-template-columns:1fr;max-width:680px}
+      .side{order:2}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" aria-live="polite">
+      <div class="title">
+        <div class="logo">生日抽奖</div>
+        <div>
+          <h1>生日抽奖</h1>
+          <div class="subtitle">5% → 一等奖 • 25% → 二等奖 • 70% → 三等奖（等级内随机）</div>
+        </div>
+      </div>
+
+      <div class="result" id="resultCard">
+        <div class="sparkle" aria-hidden="true"></div>
+        <div class="tierLabel" id="tierLabel">准备中，点击「开始抽奖」</div>
+        <div class="prizeName" id="prizeText">♡ 祝你好运 ♡</div>
+        <div class="subLabel" id="subLabel">等级与概率会显示在此处</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="drawBtn">开始抽奖 ✨</button>
+        <button class="btn secondary small" id="batchBtn">批量抽奖</button>
+        <input type="number" id="batchCount" min="1" max="500" value="10" style="width:80px;border-radius:10px;padding:8px;border:1px solid rgba(255,105,180,0.12)">
+        <button class="btn secondary small" id="clearBtn">清空历史</button>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin-top:12px;gap:12px;align-items:center">
+        <div class="soundToggle">
+          <div id="soundSwitch" class="switch on" role="switch" aria-checked="true" tabindex="0">
+            <div class="dot"></div>
+          </div>
+          <div style="font-size:13px;color:var(--muted)">中奖音效</div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h3>奖池说明</h3>
+        <div class="muted">
+          一等奖（5%）：苹果耳机、书本<br>
+          二等奖（25%）：鞋子、香水、时尚小垃圾<br>
+          三等奖（70%）：500r、300r、100r、50r、10r
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>抽奖历史（最近 50 条）</h3>
+        <div class="history" id="historyList" aria-live="polite"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="confetti-root" id="confettiRoot" aria-hidden="true"></div>
+
+  <script>
+    // 奖项配置（可定制）
+    const tiers = [
+      // { name: '一等奖', prob: 0.05, items: ['苹果耳机', '书本','拍立得'] },
+      { name: '二等奖', prob: 0.25, items: ['鞋子', '香水', '时尚小垃圾'] },
+      { name: '三等奖', prob: 0.70, items: ['500r', '300r', '100r', '50r', '10r'] },
+    ];
+
+    // DOM
+    const drawBtn = document.getElementById('drawBtn');
+    const batchBtn = document.getElementById('batchBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const batchCount = document.getElementById('batchCount');
+    const prizeText = document.getElementById('prizeText');
+    const tierLabel = document.getElementById('tierLabel');
+    const subLabel = document.getElementById('subLabel');
+    const historyList = document.getElementById('historyList');
+    const confettiRoot = document.getElementById('confettiRoot');
+    const soundSwitch = document.getElementById('soundSwitch');
+
+    let history = [];
+    let soundOn = true;
+
+    // 音频：用 WebAudio 合成简单的“清脆短铃”旋律
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = AudioCtx ? new AudioCtx() : null;
+
+    function playWinSound() {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      // 主铃（短）
+      const o1 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(880, now);
+      g1.gain.setValueAtTime(0, now);
+      g1.gain.linearRampToValueAtTime(0.12, now + 0.01);
+      g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      o1.connect(g1).connect(audioCtx.destination);
+      o1.start(now);
+      o1.stop(now + 0.65);
+
+      // 叠加高频 sparkle
+      const notes = [1320, 1760, 2200];
+      notes.forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + 0.05 * i);
+        g.gain.setValueAtTime(0.06, now + 0.05 * i);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35 + 0.05 * i);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(now + 0.05 * i);
+        o.stop(now + 0.35 + 0.05 * i);
+      });
+    }
+
+    // 随机工具：安全随机，回退 Math.random
+    function randFloat() {
+      if (window.crypto && crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        crypto.getRandomValues(arr);
+        return arr[0] / (0xFFFFFFFF + 1);
+      }
+      return Math.random();
+    }
+    function randInt(max) { return Math.floor(randFloat()*max); }
+
+    // 选等级与奖品
+    function pickTier() {
+      const r = randFloat();
+      let acc = 0;
+      for (const t of tiers) {
+        acc += t.prob;
+        if (r < acc) return t;
+      }
+      return tiers[tiers.length - 1];
+    }
+    function pickItemFromTier(t){ return t.items[randInt(t.items.length)]; }
+
+    // 历史
+    function addHistory(it){ history.unshift(it); if(history.length>50) history.pop(); renderHistory(); }
+    function renderHistory(){
+      historyList.innerHTML = '';
+      for (const h of history) {
+        const div = document.createElement('div');
+        div.className = 'hrow';
+        div.innerHTML = `<div class="left">${h.prize}</div><div class="right"><div>${h.tier}</div><div style="margin-top:4px;color:#b07a95;font-size:12px">${h.time}</div></div>`;
+        historyList.appendChild(div);
+      }
+    }
+
+    // 生成心形 confetti（简易）
+    function burstHearts(count = 18) {
+      const colors = ['#ffb6d5','#ffd1e8','#ffc7db','#ff9ac2','#ffd7f0','#ff6fa3'];
+      const w = window.innerWidth;
+      const x0 = w/2;
+      for (let i=0;i<count;i++){
+        const el = document.createElement('div');
+        el.className = 'confetti-heart';
+        el.style.left = (x0 + (Math.random()-0.5)*300) + 'px';
+        el.style.top = (window.innerHeight - 120 + Math.random()*40) + 'px';
+        el.style.color = colors[Math.floor(Math.random()*colors.length)];
+        el.style.fontSize = (12 + Math.random()*18) + 'px';
+        el.style.transform = `translateY(0) rotate(${Math.random()*40-20}deg)`;
+        el.textContent = '♥';
+        // randomize animation duration slightly
+        el.style.animationDuration = (1100 + Math.random()*800) + 'ms';
+        confettiRoot.appendChild(el);
+        // cleanup
+        setTimeout(()=> el.remove(), 2200);
+      }
+    }
+
+    // 抽一次动画（闪烁候选），然后揭晓
+    function drawOnce(withAnim = true) {
+      return new Promise((resolve) => {
+        drawBtn.disabled = true;
+        batchBtn.disabled = true;
+        clearBtn.disabled = true;
+        const allItems = tiers.flatMap(t => t.items);
+        let flick = withAnim ? 18 : 1;
+        const iv = setInterval(() => {
+          const idx = randInt(allItems.length);
+          prizeText.textContent = allItems[idx];
+          tierLabel.textContent = '正在抽取…';
+          subLabel.textContent = '';
+          flick--;
+          if (flick <= 0) {
+            clearInterval(iv);
+            const tier = pickTier();
+            const prize = pickItemFromTier(tier);
+            prizeText.textContent = prize;
+            tierLabel.textContent = tier.name;
+            subLabel.textContent = `等级概率 ${Math.round(tier.prob*100)}% · 等级内随机`;
+            // 视觉效果 & 音效
+            burstHearts(20);
+            playWinSound();
+            // 记录
+            const entry = { time: new Date().toLocaleTimeString(), tier: tier.name, prize: prize };
+            addHistory(entry);
+            // enable
+            drawBtn.disabled = false;
+            batchBtn.disabled = false;
+            clearBtn.disabled = false;
+            resolve(entry);
+          }
+        }, withAnim ? 70 : 0);
+      });
+    }
+
+    // 批量抽奖（顺次）
+    async function batchDraw(n) {
+      const count = Math.min(Math.max(1, Number(n)||1), 500);
+      for (let i=0;i<count;i++){
+        await drawOnce(true);
+        await new Promise(r=>setTimeout(r,100));
+      }
+    }
+
+    // 事件
+    drawBtn.addEventListener('click', ()=> drawOnce(true));
+    batchBtn.addEventListener('click', ()=> batchDraw(batchCount.value));
+    clearBtn.addEventListener('click', ()=> { history=[]; renderHistory(); prizeText.textContent='♡ 祝你好运 ♡'; tierLabel.textContent='已重置'; subLabel.textContent=''; });
+
+    // 音效开关点击/键盘
+    function updateSoundUI(){
+      if(soundOn) soundSwitch.classList.add('on'), soundSwitch.setAttribute('aria-checked','true');
+      else soundSwitch.classList.remove('on'), soundSwitch.setAttribute('aria-checked','false');
+    }
+    soundSwitch.addEventListener('click', ()=>{
+      soundOn = !soundOn; updateSoundUI();
+      // 恢复 audioCtx 的 resume（需要用户交互）
+      if (soundOn && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+    soundSwitch.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); soundSwitch.click(); }});
+    updateSoundUI();
+
+    // 空格快捷键抽奖
+    window.addEventListener('keydown', (e)=> {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        drawOnce(true);
+      }
+    });
+
+    // 首次用户交互唤醒 audioCtx（iOS/某些浏览器需要用户交互）
+    document.addEventListener('click', function once() {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      document.removeEventListener('click', once);
+    });
+
+    // 初始渲染
+    renderHistory();
+  </script>
+</body>
+</html>
